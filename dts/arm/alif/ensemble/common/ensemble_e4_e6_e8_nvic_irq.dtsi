@@ -173,3 +173,8 @@
 	interrupts = <43 0>, <44 0>;
 	interrupt-names = "recv", "send";
 };
+
+&cam {
+	interrupt-parent = <&nvic>;
+	interrupts = <345 0>;
+};

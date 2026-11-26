@@ -93,6 +93,8 @@
 #define ALIF_CAMERA_PIXCLK_CTRL_REG 0x00U
 /** CDC200 clock control register offset in CLKCTL_PER_MST */
 #define ALIF_CDC200_PIXCLK_CTRL_REG	0x04U
+/** MIPI CSI-2 pixel clock register offset in CLKCTL_PER_MST */
+#define ALIF_CSI_PIXCLK_CTRL_REG	0x08U
 /** Peripheral clock enable register offset in CLKCTL_PER_MST */
 #define ALIF_PERIPH_CLK_ENA_REG		0x0CU
 /** MIPI-DPHY clock enable register offset in CLKCTL_PER_MST */
@@ -328,6 +330,24 @@
 /** Camera pixel clock sourced from 400M_CLK */
 #define ALIF_CAMERA_PIXEL_CLK_400M                                                                 \
 	ALIF_CLK_CFG(CLKCTL_PER_MST, CAMERA_PIXCLK_CTRL, 0U, 1U, 1U, 1U, 4U, ALIF_PARENT_CLK_400M)
+
+/** @} */
+
+/**
+ * @name MIPI CSI-2 clocks
+ *
+ * @{
+ */
+
+/** MIPI CSI-2 clock gate */
+#define ALIF_CSI_CLK \
+	ALIF_CLK_CFG(CLKCTL_PER_MST, PERIPH_CLK_ENA, 24U, 1U, 0U, 0U, 0U, ALIF_PARENT_CLK_SYST_PCLK)
+/** MIPI CSI-2 pixel clock sourced from system ACLK */
+#define ALIF_CSI_PIX_SYST_ACLK \
+	ALIF_CLK_CFG(CLKCTL_PER_MST, CSI_PIXCLK_CTRL, 0U, 1U, 0U, 1U, 4U, ALIF_PARENT_CLK_SYST_ACLK)
+/** MIPI CSI-2 pixel clock sourced from 400M_CLK */
+#define ALIF_CSI_PIX_400M_CLK \
+	ALIF_CLK_CFG(CLKCTL_PER_MST, CSI_PIXCLK_CTRL, 0U, 1U, 1U, 1U, 4U, ALIF_PARENT_CLK_400M)
 
 /** @} */
 

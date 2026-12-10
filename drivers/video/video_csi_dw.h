@@ -366,9 +366,10 @@ struct csi_pkt2pkt_time {
 	float time_ns;
 };
 
-struct csi2_dw_ctrls {
-	struct video_ctrl dphy_freq;
-	struct video_ctrl cam_select;
+enum csi2_dw_ctrl_idx {
+	CSI2_DW_CTRL_DPHY_FREQ,
+	CSI2_DW_CTRL_CAM_SELECT,
+	CSI2_DW_CTRL_COUNT
 };
 
 struct csi2_dw_data {
@@ -383,7 +384,7 @@ struct csi2_dw_data {
 
 	const struct cpi_csi2_mode_settings *csi_cpi_settings[CSI2_NUM_SENSORS];
 	struct dphy_csi2_settings phy[CSI2_NUM_SENSORS];
-	struct csi2_dw_ctrls ctrls;
+	struct video_ctrl ctrls[CSI2_DW_CTRL_COUNT];
 #ifdef CONFIG_PM_DEVICE
 	bool needs_reinit;
 #endif

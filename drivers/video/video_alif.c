@@ -11,6 +11,8 @@
 #include <zephyr/sys/device_mmio.h>
 #include <zephyr/drivers/pinctrl.h>
 
+#include "video_common.h"
+
 #include "video_alif.h"
 #include <zephyr/drivers/video/video_alif.h>
 #include <zephyr/cache.h>
@@ -958,16 +960,14 @@ static int alif_video_cam_init(const struct device *dev)
 			return ret;
 		}
 
-#if 0
 		/* XVCLK = SYST_ACLK (400 MHz) / 20 = 20 MHz */
 		ret = clock_control_set_rate(config->clk_dev, config->pixclk,
 					      (clock_control_subsys_rate_t)CPI_PIXEL_CLOCK);
-		if (ret) {
+		if (ret != -EALREADY && ret) {
 			LOG_ERR("Failed to set XVCLK rate! ret - %d", ret);
 			clock_control_off(config->clk_dev, config->pixclk);
 			return ret;
 		}
-#endif
 	}
 
 	/*
@@ -1168,16 +1168,14 @@ static int alif_cam_resume(const struct device *dev)
 			return ret;
 		}
 
-#if 0
 		/* XVCLK = SYST_ACLK (400 MHz) / 20 = 20 MHz */
 		ret = clock_control_set_rate(config->clk_dev, config->pixclk,
 					      (clock_control_subsys_rate_t)CPI_PIXEL_CLOCK);
-		if (ret) {
+		if (ret != -EALREADY && ret) {
 			LOG_ERR("Failed to set XVCLK rate! ret - %d", ret);
 			clock_control_off(config->clk_dev, config->pixclk);
 			return ret;
 		}
-#endif
 	}
 
 	/* Re-enable CPI clock lost during deep sleep (STOP mode) */
@@ -1292,6 +1290,8 @@ static int alif_cam_pm_action(const struct device *dev, enum pm_device_action ac
 		IRQ_CONNECT(DT_INST_IRQN(i), DT_INST_IRQ(i, priority), alif_video_cam_isr,         \
 			    DEVICE_DT_INST_GET(i), 0);                                             \
 		irq_enable(DT_INST_IRQN(i));                                                       \
-	}
+	} \
+	\
+	VIDEO_DEVICE_DEFINE(alif_##i, DEVICE_DT_INST_GET(i), NULL);
 
 DT_INST_FOREACH_STATUS_OKAY(CPI_DEFINE)

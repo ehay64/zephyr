@@ -354,7 +354,7 @@ static int csi2_dw_validate_data(const struct device *dev)
 	tmp = (uint32_t)pixclock;
 	ret = clock_control_set_rate(config->clk_dev, config->pixclk,
 			(clock_control_subsys_rate_t)tmp);
-	if (ret) {
+	if (ret != -EALREADY && ret) {
 		LOG_ERR("Failed to set pixel clock rate to CPI and CSI!");
 		return ret;
 	}
@@ -647,14 +647,14 @@ static int csi2_dw_set_ctrl(const struct device *dev, unsigned int cid)
 
 	switch (cid) {
 	case VIDEO_CID_ALIF_CSI_DPHY_FREQ:
-		data->phy[data->current_sensor].pll_fin = data->ctrls.dphy_freq.val;
+		data->phy[data->current_sensor].pll_fin = data->ctrls[CSI2_DW_CTRL_DPHY_FREQ].val;
 		LOG_DBG("DPHY New PLL Freq. %d", data->phy[data->current_sensor].pll_fin);
 		break;
 	case VIDEO_CID_ALIF_CSI_CURR_CAM:
 		{
 			uint8_t tmp = 0;
 
-			tmp = data->ctrls.cam_select.val;
+			tmp = data->ctrls[CSI2_DW_CTRL_CAM_SELECT].val;
 
 			if (!(data->sensors_map & BIT(tmp))) {
 				LOG_ERR("Invalid sensor provided to switch to!");
@@ -795,6 +795,7 @@ static int csi2_dw_init(const struct device *dev)
 {
 	const struct csi2_dw_config *config = dev->config;
 	struct csi2_dw_data *data = dev->data;
+	struct video_ctrl *ctrls = data->ctrls;
 	int ret;
 
 	DEVICE_MMIO_MAP(dev, K_MEM_CACHE_NONE);
@@ -827,17 +828,9 @@ static int csi2_dw_init(const struct device *dev)
 		return -ENODEV;
 	}
 
-	ret = video_init_ctrl(&data->ctrls.dphy_freq, dev, VIDEO_CID_ALIF_CSI_DPHY_FREQ,
-		(struct video_ctrl_range){.min = 1, .max = 400000000, .step = 1, .def = 400000000});
+	ret = video_register_ctrls(ctrls, ARRAY_SIZE(data->ctrls), dev);
 	if (ret) {
-		LOG_ERR("Failed to initialize DPHY frequency control");
-		return ret;
-	}
-
-	ret = video_init_ctrl(&data->ctrls.cam_select, dev, VIDEO_CID_ALIF_CSI_CURR_CAM,
-		(struct video_ctrl_range){.min = 0, .max = 1, .step = 1, .def = 0});
-	if (ret) {
-		LOG_ERR("Failed to initialize CAM select control");
+		LOG_ERR("Failed to register video controls");
 		return ret;
 	}
 
@@ -1019,6 +1012,12 @@ static int csi2_dw_pm_action(const struct device *dev, enum pm_device_action act
 					    (DT_INST_PROP(i, csi_vact)),                           \
 					    (0)),                                                  \
 		},                                                                                 \
+		.ctrls = {                                                                 \
+			[CSI2_DW_CTRL_DPHY_FREQ] = {.id = VIDEO_CID_ALIF_CSI_DPHY_FREQ, \
+				.range = {.min = 1, .max = 400000000, .step = 1, .def = 400000000}},        \
+			[CSI2_DW_CTRL_CAM_SELECT] = {.id = VIDEO_CID_ALIF_CSI_CURR_CAM, \
+				.range = {.min = 0, .max = 1, .step = 1, .def = 0}},   \
+		}                                                                     \
 	};                                                                                         \
                                                                                                    \
 	IF_ENABLED(CONFIG_PM_DEVICE, (PM_DEVICE_DT_INST_DEFINE(i, csi2_dw_pm_action);))           \
@@ -1030,6 +1029,8 @@ static int csi2_dw_pm_action(const struct device *dev, enum pm_device_action act
 		IRQ_CONNECT(DT_INST_IRQN(i), DT_INST_IRQ(i, priority), csi2_dw_irq,                \
 			    DEVICE_DT_INST_GET(i), 0);                                             \
 		irq_enable(DT_INST_IRQN(i));                                                       \
-	}
+	} \
+	\
+	VIDEO_DEVICE_DEFINE(csi_dw_##i, DEVICE_DT_INST_GET(i), NULL);
 
 DT_INST_FOREACH_STATUS_OKAY(ALIF_MIPI_CSI_DEVICE)

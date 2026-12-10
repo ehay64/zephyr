@@ -443,6 +443,10 @@ static bool alif_clock_control_get_div_info(uint32_t clk_id,
 #ifdef CONFIG_SOC_FAMILY_ENSEMBLE
 	case ALIF_CDC200_PIX_SYST_ACLK:
 	case ALIF_CDC200_PIX_CLK_400M:
+	case ALIF_CAMERA_PIXEL_CLK_SYST_ACLK:
+	case ALIF_CAMERA_PIXEL_CLK_400M:
+	case ALIF_CSI_PIX_SYST_ACLK:
+	case ALIF_CSI_PIX_400M_CLK:
 		*div_mask = GENMASK(24, 16);
 		*div_off = 16;
 		return true;

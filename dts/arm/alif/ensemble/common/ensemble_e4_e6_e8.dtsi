@@ -207,10 +207,10 @@
 		      <0x49032000 0x1000>;
 		reg-names = "expmst_reg", "csi_reg", "dsi_reg";
 		#dphy-cells = <1>;
-		clocks = <&clockctrl ALIF_MIPI_PLLREF_CLK>,
-			 <&clockctrl ALIF_MIPI_BYPASS_CLK>,
-			 <&clockctrl ALIF_MIPI_TXDPHY_CLK>,
-			 <&clockctrl ALIF_MIPI_RXDPHY_CLK>;
+		clocks = <&clockctrl ALIF_MIPI_DSI_PLLREF_CLK_HFOSC>,
+			 <&clockctrl ALIF_MIPI_BYPASS_CLK_PLL1>,
+			 <&clockctrl ALIF_MIPI_DSI_TXDPHY_CLK_25M>,
+			 <&clockctrl ALIF_MIPI_DSI_RXDPHY_CLK_25M>;
 		clock-names = "pllref-clk", "pllbypass-clk", "tx-dphy-clk", "rx-dphy-clk" ;
 		ref-frequency = <38400000>;
 		cfg-clk-frequency = <25000000>;

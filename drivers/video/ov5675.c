@@ -18,9 +18,8 @@
 
 #include "video_common.h"
 
-#define LOG_LEVEL CONFIG_LOG_DEFAULT_LEVEL
 #include <zephyr/logging/log.h>
-LOG_MODULE_REGISTER(ov5675);
+LOG_MODULE_REGISTER(ov5675, CONFIG_VIDEO_LOG_LEVEL);
 
 #define OV5675_CHIP_ID_VAL       0x5675
 
@@ -54,9 +53,10 @@ struct ov5675_config {
 #endif
 };
 
-struct ov5675_ctrls {
-	struct video_ctrl exposure;
-	struct video_ctrl gain;
+enum ov5675_ctrl_idx {
+	OV5675_CTRL_EXPOSURE,
+	OV5675_CTRL_GAIN,
+	OV5675_CTRL_COUNT
 };
 
 struct ov5675_data {
@@ -65,7 +65,7 @@ struct ov5675_data {
 #ifdef CONFIG_PM_DEVICE
 	bool needs_reinit;
 #endif
-	struct ov5675_ctrls ctrls;
+	struct video_ctrl ctrls[OV5675_CTRL_COUNT];
 };
 
 struct ov5675_reg {
@@ -418,33 +418,10 @@ static int ov5675_reinit_after_pm(const struct device *dev);
 
 static int ov5675_init_ctrls(const struct device *dev)
 {
-	int ret;
 	struct ov5675_data *drv_data = dev->data;
-	struct ov5675_ctrls *ctrls = &drv_data->ctrls;
+	struct video_ctrl *ctrls = drv_data->ctrls;
 
-	ret = video_init_ctrl(&ctrls->exposure, dev, VIDEO_CID_EXPOSURE,
-			      (struct video_ctrl_range){
-			      .min = OV5675_EXPO_MIN,
-			      .max = OV5675_EXPO_MAX,
-			      .step = 1,
-			      .def = OV5675_EXPO_MIN
-			      });
-	if (ret < 0) {
-		return ret;
-	}
-
-	ret = video_init_ctrl(&ctrls->gain, dev, VIDEO_CID_GAIN,
-			      (struct video_ctrl_range){
-			      .min = OV5675_GAIN_MIN,
-			      .max = OV5675_GAIN_MAX,
-			      .step = 1,
-			      .def = OV5675_GAIN_MIN
-			      });
-	if (ret < 0) {
-		return ret;
-	}
-
-	return 0;
+	return video_register_ctrls(ctrls, ARRAY_SIZE(drv_data->ctrls), dev);
 }
 
 static int ov5675_init(const struct device *dev)
@@ -534,6 +511,7 @@ static int ov5675_set_fmt(const struct device *dev,
 
 	data->fmt = *fmt;
 	data->is_streaming = false;
+	fmt->size = fmt->pitch * fmt->height;
 
 	return 0;
 }
@@ -666,10 +644,8 @@ static int ov5675_set_gain(const struct device *dev, uint32_t val)
 static int ov5675_set_ctrl(const struct device *dev, unsigned int cid)
 {
 	struct ov5675_data *drv_data = dev->data;
-	struct ov5675_ctrls *ctrls = &drv_data->ctrls;
-#if 0
-	uint32_t val;
-#endif
+	struct video_ctrl *ctrls = drv_data->ctrls;
+
 #ifdef CONFIG_PM_DEVICE
 	int ret;
 
@@ -678,15 +654,12 @@ static int ov5675_set_ctrl(const struct device *dev, unsigned int cid)
 		return ret;
 	}
 #endif
-#if 0
-	val = (uint32_t)POINTER_TO_UINT(value);
-#endif
 
 	switch (cid) {
 	case VIDEO_CID_EXPOSURE:
-		return ov5675_set_exposure(dev, ctrls->exposure.val);
+		return ov5675_set_exposure(dev, ctrls[OV5675_CTRL_EXPOSURE].val);
 	case VIDEO_CID_GAIN:
-		return ov5675_set_gain(dev, ctrls->gain.val);
+		return ov5675_set_gain(dev, ctrls[OV5675_CTRL_GAIN].val);
 	default:
 		return -ENOTSUP;
 	}
@@ -846,12 +819,31 @@ static int ov5675_pm_action(const struct device *dev, enum pm_device_action acti
 		OV5675_PINCTRL_CONFIG(i)					  \
 	};                                                                         \
                                                                                    \
-	static struct ov5675_data ov5675_data_##i;                                 \
+	static struct ov5675_data ov5675_data_##i = {                                \
+		.ctrls = { \
+			[OV5675_CTRL_EXPOSURE] = { .id = VIDEO_CID_EXPOSURE, \
+				.range = { \
+					.min = OV5675_EXPO_MIN, \
+					.max = OV5675_EXPO_MAX, \
+					.step = 1, \
+					.def = OV5675_EXPO_MIN } \
+			},       \
+			[OV5675_CTRL_GAIN] = { .id = VIDEO_CID_GAIN, \
+				.range = { \
+					.min = OV5675_GAIN_MIN, \
+					.max = OV5675_GAIN_MAX, \
+					.step = 1, \
+					.def = OV5675_GAIN_MIN } \
+			} \
+		}               \
+	};                                                                         \
                                                                                    \
 	PM_DEVICE_DT_INST_DEFINE(i, ov5675_pm_action);				   \
                                                                                    \
 	DEVICE_DT_INST_DEFINE(i, &ov5675_init, PM_DEVICE_DT_INST_GET(i),	   \
 			&ov5675_data_##i, &ov5675_cfg_##i, POST_KERNEL,		   \
-			CONFIG_VIDEO_INIT_PRIORITY, &ov5675_driver_api);
+			CONFIG_VIDEO_INIT_PRIORITY, &ov5675_driver_api); \
+			\
+	VIDEO_DEVICE_DEFINE(ov5675_##i, DEVICE_DT_INST_GET(i), NULL);
 
 DT_INST_FOREACH_STATUS_OKAY(OV5675_DEVICE_DEFINE)

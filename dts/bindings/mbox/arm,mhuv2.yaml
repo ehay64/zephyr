@@ -35,6 +35,13 @@ properties:
       If present, must contain "send" and "recv", identifying the interrupts for
       the PBX (send) and MBX (recv) sides, respectively.
 
+  transport-protocol:
+    type: string
+    required: true
+    enum: ["doorbell", "single-word"]
+    description: |
+      Specifies the transport protocol used by the MHUv2 mailbox controller.
+
 
 mbox-cells:
   - channel
@@ -47,5 +54,6 @@ examples:
               <0x10010000 0x10000>;
         reg-names = "send", "recv";
         interrupts = <34 0>;
+        transport-protocol = "doorbell";
         #mbox-cells = <1>;
     };
